@@ -1,4 +1,4 @@
-name: Armbian N1 (official kernel)
+name: Armbian N1 (official kernel) - Audit
 on:
   workflow_dispatch:
     inputs:
