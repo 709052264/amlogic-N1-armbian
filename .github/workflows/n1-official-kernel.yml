@@ -1,0 +1,48 @@
+name: Armbian N1 (official kernel)
+on:
+  workflow_dispatch:
+    inputs:
+      image_url:
+        description: Official Armbian image URL
+        default: https://dl.armbian.com/odroidn2/Trixie_current_minimal
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y $(cat compile-kernel/tools/script/ubuntu2404-build-armbian-depends) u-boot-tools
+
+      - name: Download official image
+        id: dl
+        run: |
+          mkdir -p build/output/images && cd build/output/images
+          url="$(curl -sIL -o /dev/null -w '%{url_effective}' "${{ inputs.image_url }}")"
+          curl -fL -o "$(basename "$url")" "$url"
+          xz -d -- *.img.xz
+          # rebuild only picks up *-trunk_*.img
+          for f in Armbian_*.img; do
+            mv "$f" "$(echo "$f" | sed -E 's/^(Armbian_[0-9.]+)_/\1-trunk_/')"
+          done
+          img="$(ls Armbian_*.img | head -n 1)"
+          kver="$(echo "$img" | grep -oE '_(current|edge|legacy|vendor)_[0-9]+\.[0-9]+\.[0-9]+' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+$')"
+          [ -n "$kver" ] || { echo "Cannot parse kernel version from $img"; exit 1; }
+          echo "kver=$kver" >> "$GITHUB_OUTPUT"
+
+      - name: Repack for N1
+        run: |
+          sudo chmod +x rebuild
+          sudo env USE_OFFICIAL_KERNEL=yes ./rebuild -b s905d -k "${{ steps.dl.outputs.kver }}" -a false
+
+      - name: Upload to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: n1-official-${{ steps.dl.outputs.kver }}-${{ github.run_number }}
+          files: build/output/images/*amlogic_s905d*
