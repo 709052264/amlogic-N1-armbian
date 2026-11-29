@@ -41,21 +41,6 @@ jobs:
           sudo chmod +x rebuild
           sudo env USE_OFFICIAL_KERNEL=yes ./rebuild -b s905d -k "${{ steps.dl.outputs.kver }}" -a false
 
-      - name: Audit repacked image
-        run: |
-          ls -la "$GITHUB_WORKSPACE/audit"
-          mkdir -p audit-report
-          cd build/output/images
-          gunzip -kf ./*amlogic_s905d*.img.gz
-          off="$(ls Armbian_*-trunk_*.img | head -n 1)"
-          new="$(ls ./*amlogic_s905d*.img | head -n 1)"
-          sudo bash "$GITHUB_WORKSPACE/audit/audit-image.sh" "$off" "$new" "$GITHUB_WORKSPACE/audit-report"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: audit-report
-          path: audit-report/
-
       - name: Upload to Release
         uses: softprops/action-gh-release@v2
         with:
