@@ -43,12 +43,13 @@ jobs:
 
       - name: Audit repacked image
         run: |
+          ls -la "$GITHUB_WORKSPACE/audit"
           mkdir -p audit-report
           cd build/output/images
           gunzip -kf ./*amlogic_s905d*.img.gz
           off="$(ls Armbian_*-trunk_*.img | head -n 1)"
           new="$(ls ./*amlogic_s905d*.img | head -n 1)"
-          sudo "$GITHUB_WORKSPACE/audit/audit-image.sh" "$off" "$new" "$GITHUB_WORKSPACE/audit-report"
+          sudo bash "$GITHUB_WORKSPACE/audit/audit-image.sh" "$off" "$new" "$GITHUB_WORKSPACE/audit-report"
 
       - uses: actions/upload-artifact@v4
         with:
